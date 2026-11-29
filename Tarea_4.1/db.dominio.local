@@ -1,0 +1,15 @@
+$TTL 3600
+@ IN SOA dns.empresa.test. admin.empresa.test. (
+    2026112801 ; número de serie: aumentar al modificar la zona
+    3600       ; intervalo de actualización
+    900        ; intervalo para reintentos
+    604800     ; caducidad
+    3600 )     ; tiempo de respuesta negativa
+  IN NS dns.empresa.test.
+  IN MX 10 mail.empresa.test.
+; SPF de ejemplo para la actividad de correo; ajustar antes de usarlo.
+  IN TXT "v=spf1 mx -all"
+dns  IN A 192.168.10.10
+web  IN A 192.168.10.20
+mail IN A 192.168.10.30
+www  IN CNAME web.empresa.test.

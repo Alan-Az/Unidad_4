@@ -1,0 +1,18 @@
+# Fragmento para integrar en la configuración predeterminada de Postfix.
+# No sustituye el archivo completo de la distribución.
+myhostname = mail.empresa.test
+mydomain = empresa.test
+myorigin = $mydomain
+mydestination = $myhostname, localhost.$mydomain, localhost, $mydomain
+inet_interfaces = all
+# La red de confianza incluye exclusivamente el propio servidor.
+mynetworks = 127.0.0.0/8 [::1]/128
+home_mailbox = Maildir/
+smtpd_tls_cert_file = /etc/ssl/certs/mail.empresa.test.crt
+smtpd_tls_key_file = /etc/ssl/private/mail.empresa.test.key
+smtpd_tls_security_level = may
+smtpd_tls_auth_only = yes
+smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, defer_unauth_destination
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = private/auth
+smtpd_sasl_auth_enable = yes

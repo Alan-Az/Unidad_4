@@ -1,0 +1,6 @@
+# Fragmento para sshd_config. La ruta de chroot debe pertenecer a root
+# y no ser escribible por el grupo ni otros; crear dentro una carpeta uploads.
+Match Group sftpusers
+    ChrootDirectory /srv/sftp/%u
+    ForceCommand internal-sftp
+    DisableForwarding yes

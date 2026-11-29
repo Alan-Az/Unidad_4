@@ -1,0 +1,8 @@
+$TTL 3600
+@ IN SOA dns.empresa.test. admin.empresa.test. (
+    2026112801 ; aumentar al modificar la zona
+    3600 900 604800 3600 )
+  IN NS dns.empresa.test.
+10 IN PTR dns.empresa.test.
+20 IN PTR web.empresa.test.
+30 IN PTR mail.empresa.test.

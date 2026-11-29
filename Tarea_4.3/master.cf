@@ -1,0 +1,6 @@
+# Fragmento para añadir a master.cf: submission con TLS y autenticación.
+# Conservar el resto de los servicios del master.cf de la distribución.
+submission inet n - y - - smtpd
+  -o smtpd_tls_security_level=encrypt
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
