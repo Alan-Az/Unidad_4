@@ -20,41 +20,44 @@ Para el despliegue de las prácticas de la Unidad 4, se establece una red corpor
 
 ---
 
-## Estructura del Repositorio (Organizada para Demostración y Evaluación)
+## Estructura del Repositorio (Organizada para Pruebas, Demostración y Evaluación)
 
-Cada actividad cuenta con sus **archivos de configuración declarativos** (exigidos por la rúbrica), su **script interactivo de aprovisionamiento automatizado** (para despliegue/simulación en un solo paso) y su documentación técnica resguardada en `docs/`:
+Cada actividad cuenta con sus **archivos de configuración declarativos** (exigidos por la rúbrica), su **script de despliegue interactivo** (para montar la infraestructura en un comando), su **script de reversión/rollback** (para limpiar todo y repetir pruebas desde cero) y su documentación técnica resguardada en `docs/`:
 
 ```text
 Unidad_4/
 ├── README.md                           # Índice general, topología corporativa y mapa de entrega
 ├── Tarea_4.1/                          # Servicios de infraestructura base: DHCP y DNS
-│   ├── desplegar_dhcp_dns.sh           # [Automatización] Script interactivo de despliegue y simulación
-│   ├── dhcpd.conf                      # [Esencial Rúbrica] Configuración de subred, rangos y reserva MAC
-│   ├── named.conf                      # [Esencial Rúbrica] Servidor BIND9, reenviadores y zonas
-│   ├── db.dominio.local                # [Esencial Rúbrica] Zona directa BIND9 (A, CNAME, MX, SPF)
-│   ├── db.rev                          # [Esencial Rúbrica] Zona inversa BIND9 (PTR)
+│   ├── desplegar_dhcp_dns.sh           # [Despliegue] Script interactivo de aprovisionamiento
+│   ├── deshacer_dhcp_dns.sh            # [Rollback] Script de limpieza y reversión a estado inicial
+│   ├── dhcpd.conf                      # [Rúbrica] Configuración de subred, rangos y reserva MAC
+│   ├── named.conf                      # [Rúbrica] Servidor BIND9, reenviadores y zonas
+│   ├── db.dominio.local                # [Rúbrica] Zona directa BIND9 (A, CNAME, MX, SPF)
+│   ├── db.rev                          # [Rúbrica] Zona inversa BIND9 (PTR)
 │   └── docs/                           # Documentación técnica y apoyo
 │       ├── reporte_tecnico_4_1.md      # Memoria técnica exhaustiva línea por línea
 │       ├── guion-video.md              # Guion narrativo para grabación
 │       └── README.md                   # Guía de laboratorio de la actividad
 ├── Tarea_4.2/                          # Stack Web HTTPS, PHP, MySQL y Transferencia FTP/SFTP
-│   ├── desplegar_web_sftp.sh           # [Automatización] Script interactivo de despliegue y simulación
-│   ├── empresa.conf                    # [Esencial Rúbrica] Virtual Hosts Apache (80 redirect y 443 TLS)
-│   ├── schema.sql                      # [Esencial Rúbrica] Esquema de BD relacional de prueba
-│   ├── sshd_config.fragment            # [Esencial Rúbrica] Subsistema SFTP con chroot jail
-│   ├── vsftpd.conf                     # [Esencial Rúbrica] Servidor FTP con chroot local
-│   ├── public/                         # [Esencial Rúbrica] Raíz de documentos web
+│   ├── desplegar_web_sftp.sh           # [Despliegue] Script interactivo de aprovisionamiento
+│   ├── deshacer_web_sftp.sh            # [Rollback] Script de limpieza y reversión a estado inicial
+│   ├── empresa.conf                    # [Rúbrica] Virtual Hosts Apache (80 redirect y 443 TLS)
+│   ├── schema.sql                      # [Rúbrica] Esquema de BD relacional de prueba
+│   ├── sshd_config.fragment            # [Rúbrica] Subsistema SFTP con chroot jail
+│   ├── vsftpd.conf                     # [Rúbrica] Servidor FTP con chroot local
+│   ├── public/                         # [Rúbrica] Raíz de documentos web
 │   │   └── index.php                   # Aplicación PHP dinámica con PDO y sanitización XSS
 │   └── docs/                           # Documentación técnica y apoyo
 │       ├── reporte_tecnico_4_2.md      # Reporte técnico detallado con análisis criptográfico
 │       ├── guion-video.md              # Guion narrativo para grabación
 │       └── README.md                   # Guía de despliegue de la actividad
 └── Tarea_4.3/                          # Servidor de Correo Electrónico (MTA/MDA)
-    ├── desplegar_correo.sh             # [Automatización] Script interactivo de despliegue y prueba
-    ├── main.cf                         # [Esencial Rúbrica] Parámetros de Postfix (MTA), TLS y Maildir
-    ├── master.cf                       # [Esencial Rúbrica] Servicios Postfix y submission (587 TLS)
-    ├── dovecot.conf                    # [Esencial Rúbrica] Configuración Dovecot (MDA), IMAPS y SASL
-    ├── crear-buzon.sh                  # [Esencial Rúbrica] Script de aprovisionamiento Maildir (umask 077)
+    ├── desplegar_correo.sh             # [Despliegue] Script interactivo de aprovisionamiento
+    ├── deshacer_correo.sh              # [Rollback] Script de limpieza y reversión a estado inicial
+    ├── main.cf                         # [Rúbrica] Parámetros de Postfix (MTA), TLS y Maildir
+    ├── master.cf                       # [Rúbrica] Servicios Postfix y submission (587 TLS)
+    ├── dovecot.conf                    # [Rúbrica] Configuración Dovecot (MDA), IMAPS y SASL
+    ├── crear-buzon.sh                  # [Rúbrica] Script de aprovisionamiento Maildir (umask 077)
     └── docs/                           # Documentación técnica y apoyo
         ├── reporte_tecnico_4_3.md      # Documento técnico detallado con flujo SMTP/IMAP
         ├── guion-video.md              # Guion narrativo para grabación
@@ -65,8 +68,9 @@ Unidad_4/
 
 ---
 
-## Modo de Uso de los Scripts de Automatización
+## Flujo de Trabajo para Laboratorio y Pruebas
 
-Cada script puede ejecutarse en dos modalidades:
-1. **Modo Simulación (Seguro):** Presionar `[Enter]` en la confirmación. El script solicita los datos, genera los archivos en la carpeta de la tarea y valida la lógica sin requerir `sudo` ni alterar el sistema operativo.
-2. **Modo Despliegue Real:** Escribir `APLICAR`. El script instala automáticamente los paquetes requeridos vía `apt-get`, compila certificados SSL/TLS con Subject Alternative Name (SAN), traslada los archivos a `/etc/`, valida la sintaxis (`named-checkconf`, `dhcpd -t`, `apachectl configtest`, `postfix check`) y arranca los servicios de red con `systemctl`.
+Para practicar o grabar la demostración tantas veces como sea necesario:
+1. **Desplegar:** Ejecutar `./desplegar_*.sh`, verificar el plan y confirmar con `APLICAR`.
+2. **Probar:** Realizar las consultas `dig`, acceder al sitio web `https://www.empresa.test`, conectarse por SFTP o enviar correos de prueba.
+3. **Limpiar / Revertir:** Ejecutar `./deshacer_*.sh` y confirmar con `DESHACER`. El script detendrá los servicios, purgará las colas, eliminará certificados y bases de datos temporales, devolviendo el sistema al estado limpio inicial listo para otra ejecución desde cero.
