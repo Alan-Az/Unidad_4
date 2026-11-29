@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #f8fafc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 1200px;
+    height: 820px;
+    padding: 24px;
+  }
+  .canvas {
+    width: 100%;
+    height: 100%;
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    position: relative;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #334155;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    background: #0284c7;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #94a3b8;
+  }
+
+  /* Topology Grid */
+  .topology {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+  }
+
+  /* WAN Row */
+  .wan-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+  }
+  .wan-box {
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    border: 1px solid #6366f1;
+    border-radius: 10px;
+    padding: 10px 20px;
+    text-align: center;
+    min-width: 280px;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+  }
+  .wan-title { font-size: 14px; font-weight: 700; color: #a5b4fc; }
+  .wan-detail { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+
+  /* Connector line */
+  .v-line {
+    width: 2px;
+    height: 18px;
+    background: #64748b;
+    margin: 0 auto;
+  }
+
+  /* Router */
+  .router-container {
+    display: flex;
+    justify-content: center;
+  }
+  .router-box {
+    background: linear-gradient(135deg, #78350f, #b45309);
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 12px 28px;
+    text-align: center;
+    color: #fff;
+    min-width: 320px;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25);
+  }
+  .router-title { font-size: 16px; font-weight: 800; color: #fef3c7; }
+  .router-ip { font-family: monospace; font-size: 14px; font-weight: bold; color: #fff; margin-top: 2px; }
+  .router-sub { font-size: 11px; color: #fde68a; }
+
+  /* LAN Boundary */
+  .lan-area {
+    background: rgba(15, 23, 42, 0.6);
+    border: 2px dashed #0284c7;
+    border-radius: 14px;
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .lan-tag {
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    background: #0284c7;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Switch */
+  .switch-box {
+    background: #334155;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 16px;
+    text-align: center;
+    margin: 4px auto 12px auto;
+    width: 380px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .port-dots {
+    display: flex;
+    gap: 4px;
+  }
+  .dot { width: 6px; height: 6px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 6px #22c55e; }
+
+  /* Nodes columns */
+  .nodes-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    flex: 1;
+  }
+
+  .node-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s;
+  }
+  .node-card.primary {
+    border-color: #38bdf8;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), #1e293b);
+  }
+  .node-card.reserved {
+    border-color: #a855f7;
+    background: linear-gradient(180deg, rgba(168, 85, 247, 0.08), #1e293b);
+  }
+  .node-card.pool {
+    border-color: #10b981;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), #1e293b);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .card-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .badge-srv { background: #0369a1; color: #bae6fd; }
+  .badge-res { background: #6b21a8; color: #f3e8ff; }
+  .badge-dyn { background: #065f46; color: #a7f3d0; }
+
+  .node-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+    word-break: break-all;
+  }
+  .node-ip {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: #38bdf8;
+    margin: 4px 0;
+  }
+  .node-roles {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+  .node-roles strong { color: #cbd5e1; }
+  .node-footer {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #334155;
+    font-size: 10px;
+    color: #64748b;
+  }
+
+  /* Exclusions bar */
+  .exclusions-bar {
+    margin-top: 10px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 11px;
+    color: #fde68a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="title">
+        <span>Arquitectura y Topología de Red Corporativa</span>
+        <span class="badge">192.168.10.0/24</span>
+      </div>
+      <div class="subtitle">Dominio Corporativo: <strong>empresa.test</strong> | Tarea 4.1: Servicios Base DHCP y DNS</div>
+    </div>
+    <div style="text-align: right;">
+      <div style="font-size: 12px; color: #94a3b8;">Tecnológico Nacional de México</div>
+      <div style="font-size: 11px; color: #64748b;">Administración de Servidores — Unidad 4</div>
+    </div>
+  </div>
+
+  <div class="topology">
+    <!-- WAN Row -->
+    <div class="wan-row">
+      <div class="wan-box">
+        <div class="wan-title">☁️ Red Externa / Internet</div>
+        <div class="wan-detail">Tráfico de salida y resolución pública</div>
+      </div>
+      <div class="wan-box">
+        <div class="wan-title">🌐 DNS Forwarders (Reenviadores)</div>
+        <div class="wan-detail">1.1.1.1 (Cloudflare) &bull; 8.8.8.8 (Google)</div>
+      </div>
+    </div>
+
+    <div class="v-line"></div>
+
+    <!-- Router -->
+    <div class="router-container">
+      <div class="router-box">
+        <div class="router-title">🛡️ Gateway / Router Corporativo</div>
+        <div class="router-ip">192.168.10.1</div>
+        <div class="router-sub">Enrutamiento NAT, Cortafuegos y Salida WAN</div>
+      </div>
+    </div>
+
+    <div class="v-line"></div>
+
+    <!-- LAN Area -->
+    <div class="lan-area">
+      <div class="lan-tag">LAN PRIVADA SEGMENTADA: 192.168.10.0 / 255.255.255.0</div>
+      
+      <!-- Switch -->
+      <div class="switch-box">
+        <span>🔄 Switch Principal de Distribución (Capa 2)</span>
+        <div class="port-dots">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+      </div>
+
+      <!-- Nodes -->
+      <div class="nodes-grid">
+        <!-- Node 1: DNS/DHCP -->
+        <div class="node-card primary">
+          <div>
+            <div class="card-header">
+              <span class="card-badge badge-srv">Infra Base</span>
+            </div>
+            <div class="node-name">dns.empresa.test</div>
+            <div class="node-ip">192.168.10.10</div>
+            <div class="node-roles">
+              • <strong>BIND9:</strong> UDP/TCP 53<br>
+              • <strong>ISC-DHCP:</strong> UDP 67/68<br>
+              • Zonas: directa e inversa<br>
+              • Autoridad de red
+            </div>
+          </div>
+          <div class="node-footer">Asignación: Estática Manual</div>
+        </div>
+
+        <!-- Node 2: WEB -->
+        <div class="node-card">
+          <div>
+            <div class="card-header">
+              <span class="card-badge badge-srv">Servidor Web</span>
+            </div>
+            <div class="node-name">web.empresa.test</div>
+            <div class="node-ip">192.168.10.20</div>
+            <div class="node-roles">
+              • <strong>Apache:</strong> 80/443 (TLS)<br>
+              • <strong>MariaDB:</strong> TCP 3306<br>
+              • <strong>FTP/SFTP:</strong> 21 / 22<br>
+              • Alias: <strong>www</strong> (CNAME)
+            </div>
+          </div>
+          <div class="node-footer">Asignación: Estática Manual</div>
+        </div>
+
+        <!-- Node 3: MAIL -->
+        <div class="node-card">
+          <div>
+            <div class="card-header">
+              <span class="card-badge badge-srv">Servidor Correo</span>
+            </div>
+            <div class="node-name">mail.empresa.test</div>
+            <div class="node-ip">192.168.10.30</div>
+            <div class="node-roles">
+              • <strong>Postfix (MTA):</strong> 25/587<br>
+              • <strong>Dovecot (MDA):</strong> 993<br>
+              • <strong>Registro MX:</strong> Prioridad 10<br>
+              • SPF: v=spf1 mx -all
+            </div>
+          </div>
+          <div class="node-footer">Asignación: Estática Manual</div>
+        </div>
+
+        <!-- Node 4: RESERVADO -->
+        <div class="node-card reserved">
+          <div>
+            <div class="card-header">
+              <span class="card-badge badge-res">Reserva MAC</span>
+            </div>
+            <div class="node-name">cliente-reservado</div>
+            <div class="node-ip" style="color: #c084fc;">192.168.10.50</div>
+            <div class="node-roles">
+              • <strong>MAC:</strong> 08:00:27:12:34:56<br>
+              • IP fija por DHCP<br>
+              • Estación de monitoreo / Servidor crítico secundario
+            </div>
+          </div>
+          <div class="node-footer" style="color: #d8b4fe;">DHCP Fijo por Hardware</div>
+        </div>
+
+        <!-- Node 5: POOL DINAMICO -->
+        <div class="node-card pool">
+          <div>
+            <div class="card-header">
+              <span class="card-badge badge-dyn">Pool Dinámico</span>
+            </div>
+            <div class="node-name">*.empresa.test</div>
+            <div class="node-ip" style="color: #34d399;">192.168.10.100 - .200</div>
+            <div class="node-roles">
+              • <strong>Pool DHCP:</strong> 101 IPs<br>
+              • Default Lease: 3600 seg<br>
+              • Max Lease: 7200 seg<br>
+              • Concesión automática
+            </div>
+          </div>
+          <div class="node-footer" style="color: #6ee7b7;">DHCP Automático Clientes</div>
+        </div>
+      </div>
+
+      <!-- Exclusions bar -->
+      <div class="exclusions-bar">
+        <span>⚠️ <strong>Exclusiones de Rango Dinámico:</strong> 192.168.10.2 a 192.168.10.99 y 192.168.10.201 a 192.168.10.254 reservadas para networking y servidores fijos.</span>
+        <span>Broadcast: <strong>192.168.10.255</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

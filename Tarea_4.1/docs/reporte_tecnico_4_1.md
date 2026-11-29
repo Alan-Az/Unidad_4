@@ -9,7 +9,54 @@
 
 Para aislar y ordenar los servicios corporativos bajo el dominio `empresa.test`, se implementa una red privada basada en el prefijo `192.168.10.0/24`.
 
-### Topología Lógica y Asignación de Direcciones
+### Topología Lógica y Diagrama Gráfico de Red
+
+```text
+                 ┌──────────────────────────────────────────────┐
+                 │        ☁️ NUBE INTERNET PÚBLICA / WAN         │
+                 │    Reenviadores DNS: 1.1.1.1 y 8.8.8.8        │
+                 └──────────────────────┬───────────────────────┘
+                                        │
+                                        ▼
+                 ┌──────────────────────────────────────────────┐
+                 │       🛡️ GATEWAY / ROUTER CORPORATIVO         │
+                 │               IP: 192.168.10.1               │
+                 │      Enrutamiento NAT & Salida a Internet    │
+                 └──────────────────────┬───────────────────────┘
+                                        │
+════════════════════════════════════════╪════════════════════════════════════════
+    RED LOCAL: 192.168.10.0/24          │           DOMINIO: empresa.test
+════════════════════════════════════════╪════════════════════════════════════════
+                                        ▼
+                 ┌──────────────────────────────────────────────┐
+                 │    🔄 SWITCH PRINCIPAL DE DISTRIBUCIÓN LAN   │
+                 └──────────────┬───────────────┬───────────────┘
+                                │               │
+          ┌─────────────────────┴────────┐      └─────────────────────┐
+          │   SERVIDORES DE RED (FIJOS)  │      │    ESTACIONES DHCP  │
+          ▼                              ▼      ▼                     ▼
+┌──────────────────┐  ┌──────────────────┐   ┌───────────────────────────┐
+│ dns.empresa.test │  │ web.empresa.test │   │ cliente-reservado         │
+│ IP: 192.168.10.10│  │ IP: 192.168.10.20│   │ IP Fija: 192.168.10.50    │
+│ • BIND9 (DNS)    │  │ • Apache HTTP/S  │   │ MAC: 00:50:56:c0:00:01    │
+│ • ISC-DHCP Server│  │ • CNAME: www     │   │ [RESERVA POR HARDWARE]    │
+└─────────┬────────┘  └──────────────────┘   └─────────────┬─────────────┘
+          │           ┌──────────────────┐                 │
+          └──────────►│ mail.empresa.test│                 ▼
+                      │ IP: 192.168.10.30│   ┌───────────────────────────┐
+                      │ • Postfix (MTA)  │   │ POOL DINÁMICO CLIENTES    │
+                      │ • Dovecot (MDA)  │   │ • Rango: .100 a .200      │
+                      │ • MX: Prioridad10│   │ • 101 IPs automáticas     │
+                      └──────────────────┘   │ • Lease: 3600 seg (1 hora)│
+                                             └───────────────────────────┘
+─────────────────────────────────────────────────────────────────────────
+ ⚠️ EXCLUSIÓN DINÁMICA: .2 a .99 y .201 a .254 (Infraestructura y Red)
+─────────────────────────────────────────────────────────────────────────
+```
+
+![Topología de Red Corporativa](topologia_red_corporativa.jpg)
+
+### Tabla de Direccionamiento IP
 
 | Dispositivo / Servicio | Nombre FQDN | Dirección IP | Tipo de Asignación | Función en la Red |
 | :--- | :--- | :--- | :--- | :--- |
@@ -166,51 +213,103 @@ $TTL 3600
 ## 4. Procedimiento de Verificación y Validación en Laboratorio
 
 ### 4.1. Sintaxis de Configuraciones Previas al Arranque
+Antes de iniciar los demonios, se ejecutan las herramientas oficiales de comprobación de sintaxis:
 ```bash
-# Validar named.conf
+# Validar named.conf y zonas BIND9
 sudo named-checkconf /etc/bind/named.conf
-
-# Validar zonas directa e inversa
 sudo named-checkzone empresa.test /etc/bind/db.dominio.local
 sudo named-checkzone 10.168.192.in-addr.arpa /etc/bind/db.rev
 
 # Validar sintaxis de ISC-DHCP
 sudo dhcpd -t -cf /etc/dhcp/dhcpd.conf
 ```
-*Salida esperada:* `OK` en comprobación de zonas y ausencia de errores de sintaxis en `dhcpd`.
+*Salida observada:* `OK` en comprobación de zonas y ausencia total de errores de sintaxis en `dhcpd`.
 
-### 4.2. Pruebas de Cliente DHCP
-En una máquina cliente conectada a la red aislada:
-```bash
-# Liberar y renovar concesión dinámica
-sudo dhclient -r && sudo dhclient -v
-ip addr show
+---
+
+### 4.2. Evidencia 1: Concesión Dinámica de IP en Cliente (DHCP)
+
+Se comprobó la entrega automática de parámetros de red conectando la estación de trabajo física cliente (Windows) a la subred corporativa a través del adaptador `VMware Virtual Ethernet Adapter for VMnet1`.
+
+![Concesión Dinámica DHCP](dhcp-dinamico.png)
+
+#### Análisis Técnico de la Captura:
+* **Estado del Servidor (Linux):** La terminal del servidor Ubuntu muestra la validación de sintaxis aprobada al 100% y el arranque exitoso de los demonios con `[OK] Servicios BIND9 e ISC-DHCP-Server activos y en ejecución`.
+* **Configuración del Cliente:** En la consola PowerShell de la máquina cliente se confirma:
+  * `DHCP habilitado: sí`.
+  * **Dirección IPv4 asignada:** `192.168.10.100 (Preferido)`, correspondiente a la primera IP disponible dentro del pool dinámico (`192.168.10.100` – `192.168.10.200`).
+  * **Máscara de subred:** `255.255.255.0` (Prefijo /24).
+  * **Puerta de enlace predeterminada:** `192.168.10.1`.
+  * **Servidor DHCP y DNS:** `192.168.10.10`.
+  * **Sufijo DNS específico:** `empresa.test`.
+  * **Comprobación de Lease Time:** Se valida la directiva `default-lease-time 3600;`. La concesión fue obtenida a las `03:12:15 p. m.` y su vencimiento exacto se fija a las `04:12:11 p. m.` (exactamente 1 hora de duración).
+* **Verificación de Identidad:** Cámara web visible en la esquina inferior derecha conforme a la rúbrica institucional.
+
+---
+
+### 4.3. Evidencia 2: Verificación de Reserva Estática por Dirección MAC
+
+Para garantizar direccionamiento inmutable a estaciones críticas sin recurrir a configuración estática manual en el cliente, se vinculó la dirección física (MAC) `00-50-56-C0-00-01` en `/etc/dhcp/dhcpd.conf`:
+
+```text
+host cliente-reservado {
+    hardware ethernet 00:50:56:c0:00:01;
+    fixed-address 192.168.10.50;
+}
 ```
-*Resultado observado:* Obtención de una IP dentro del rango `192.168.10.100` – `192.168.10.200`, con DNS `192.168.10.10`.  
-*Prueba de reserva:* Al conectar la máquina con MAC `08:00:27:12:34:56`, el servidor le otorga con precisión la IP `192.168.10.50`.
 
-### 4.3. Pruebas de Resolución DNS con `dig` y `nslookup`
-```bash
-# Consulta A directa
-dig @192.168.10.10 web.empresa.test +short
-# Respuesta esperada: 192.168.10.20
+Tras reiniciar el servicio con `sudo systemctl restart isc-dhcp-server` y forzar la renovación en el cliente, se obtuvo el siguiente resultado:
 
+![Reserva Estática por MAC](dhcp-reserva.png)
+
+#### Análisis Técnico de la Captura:
+* La terminal del servidor Linux registra la modificación de `/etc/dhcp/dhcpd.conf` con `nano` y el reinicio de `isc-dhcp-server`.
+* En la estación cliente Windows, al ejecutar `ipconfig`, la dirección IPv4 asignada pasa automáticamente de la dinámica `.100` a la **reserva fija `192.168.10.50`**.
+* La tarjeta mantiene su máscara `255.255.255.0`, gateway `192.168.10.1` y sufijo `empresa.test`, comprobando la efectividad del mapeo MAC-a-IP a nivel de capa 2/3.
+
+---
+
+### 4.4. Evidencias 3, 4 y 5: Pruebas de Resolución DNS con `nslookup`
+
+Desde la estación cliente se ejecutaron las pruebas oficiales de resolución consultando al servidor corporativo `192.168.10.10`.
+
+#### 4.4.1. Resolución Directa Tipo A
+Consulta del nombre FQDN del servidor web para validar la traducción de nombres a direcciones IPv4:
+
+```powershell
+nslookup web.empresa.test 192.168.10.10
+```
+
+![Resolución DNS Directa A](dns-directa.png)
+
+* **Resultado:** El servidor autoritativo `dns.empresa.test` (`192.168.10.10`) responde exitosamente entregando la dirección IPv4 `192.168.10.20`.
+
+#### 4.4.2. Resolución de Alias CNAME y Registro de Correo MX
+Comprobación de alias canónico `www` y registro de intercambio de correo electrónico del dominio:
+
+```powershell
 # Consulta CNAME
-dig @192.168.10.10 www.empresa.test +short
-# Respuesta esperada: web.empresa.test. seguido de 192.168.10.20
+nslookup www.empresa.test 192.168.10.10
 
 # Consulta MX
-dig @192.168.10.10 empresa.test MX +short
-# Respuesta esperada: 10 mail.empresa.test.
-
-# Consulta Inversa PTR
-dig @192.168.10.10 -x 192.168.10.20 +short
-# Respuesta esperada: web.empresa.test.
-
-# Consulta Reenvío Externo
-dig @192.168.10.10 example.com +short
-# Respuesta esperada: IP pública externa resuelta a través de los forwarders 1.1.1.1 / 8.8.8.8
+nslookup -type=mx empresa.test 192.168.10.10
 ```
+
+![Resolución DNS CNAME y MX](dns-mx.png)
+
+* **Resultado CNAME:** El servidor confirma que `www.empresa.test` es un alias cuyo nombre canónico es `web.empresa.test` con IP `192.168.10.20`.
+* **Resultado MX:** La consulta retorna `empresa.test MX preference = 10, mail exchanger = mail.empresa.test`, resolviendo adicionalmente la IP asociada `192.168.10.30`.
+
+#### 4.4.3. Resolución Inversa Tipo PTR
+Comprobación de la zona inversa `10.168.192.in-addr.arpa` para validar la correspondencia IP-a-Nombre:
+
+```powershell
+nslookup 192.168.10.20 192.168.10.10
+```
+
+![Resolución DNS Inversa PTR](dns-inversa.png)
+
+* **Resultado:** La consulta inversa sobre `192.168.10.20` retorna de forma precisa el FQDN `web.empresa.test`, validando la integridad del puntero PTR en `db.rev`.
 
 ---
 

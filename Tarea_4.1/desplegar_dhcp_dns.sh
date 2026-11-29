@@ -31,8 +31,11 @@ AVAILABLE_IFACES=($(ip -o link show 2>/dev/null | awk -F': ' '$2 !~ "^lo$" {prin
 if [ ${#AVAILABLE_IFACES[@]} -eq 0 ]; then
     DEFAULT_IFACE="eth0"
 else
-    # Preferir interfaz con ruta por defecto
-    DEFAULT_IFACE=$(ip -o -4 route show to default 2>/dev/null | awk '{print $5}' || echo "${AVAILABLE_IFACES[0]}")
+    # Preferir interfaz con ruta por defecto si existe, o la primera interfaz disponible
+    DEFAULT_IFACE=$(ip -o -4 route show to default 2>/dev/null | awk '{print $5}')
+    if [ -z "$DEFAULT_IFACE" ]; then
+        DEFAULT_IFACE="${AVAILABLE_IFACES[0]}"
+    fi
 fi
 
 # Detectar IP y Gateway actuales de la máquina
@@ -79,6 +82,9 @@ fi
 echo ""
 read -r -p "1. Interfaz de red a utilizar [$DEFAULT_IFACE]: " IFACE
 IFACE=${IFACE:-$DEFAULT_IFACE}
+if [ -z "$IFACE" ] && [ ${#AVAILABLE_IFACES[@]} -gt 0 ]; then
+    IFACE="${AVAILABLE_IFACES[0]}"
+fi
 
 read -r -p "2. Nombre de dominio corporativo [empresa.test]: " DOMINIO
 DOMINIO=${DOMINIO:-"empresa.test"}
@@ -228,7 +234,8 @@ if ! ip -4 addr show dev "$IFACE" 2>/dev/null | grep -q "$SERVER_IP"; then
 fi
 
 # Guardar estado para rollback perfecto
-cat <<EOF > "$STATE_FILE"
+sudo rm -f "$STATE_FILE" 2>/dev/null || true
+sudo tee "$STATE_FILE" >/dev/null <<EOF
 DEPLOY_IFACE="$IFACE"
 DEPLOY_SERVER_IP="$SERVER_IP"
 DEPLOY_SUBNET="$SUBNET_PREFIX.0/24"
@@ -237,6 +244,7 @@ DEPLOY_DOMINIO="$DOMINIO"
 DEPLOY_REV_ZONE="$REV_ZONE"
 DEPLOY_DATE="$(date -Iseconds)"
 EOF
+sudo chmod 666 "$STATE_FILE" 2>/dev/null || true
 log_info "Estado de despliegue guardado para rollback en $STATE_FILE"
 
 # 3. Asignar interfaz en /etc/default/isc-dhcp-server
