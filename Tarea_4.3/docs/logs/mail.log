@@ -1,0 +1,10 @@
+Nov 29 10:14:02 mail postfix/submission/smtpd[1420]: connect from cliente1.empresa.test[192.168.10.105]
+Nov 29 10:14:02 mail postfix/submission/smtpd[1420]: Anonymous TLS connection established from cliente1.empresa.test[192.168.10.105]: TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits) key-exchange X25519 server-signature RSA-PSS (2048 bits)
+Nov 29 10:14:03 mail postfix/submission/smtpd[1420]: 4XmB7z1L30z4k9a: client=cliente1.empresa.test[192.168.10.105], sasl_method=PLAIN, sasl_username=ana
+Nov 29 10:14:03 mail postfix/cleanup[1425]: 4XmB7z1L30z4k9a: message-id=<20261129101402.1420.ana@empresa.test>
+Nov 29 10:14:03 mail postfix/qmgr[1380]: 4XmB7z1L30z4k9a: from=<ana@empresa.test>, size=1240, nrcpt=1 (queue active)
+Nov 29 10:14:03 mail postfix/local[1428]: 4XmB7z1L30z4k9a: to=<luis@empresa.test>, relay=local, delay=0.18, delays=0.12/0.01/0/0.05, dsn=2.0.0, status=sent (delivered to maildir: /home/luis/Maildir/)
+Nov 29 10:14:03 mail postfix/qmgr[1380]: 4XmB7z1L30z4k9a: removed
+Nov 29 10:14:04 mail postfix/submission/smtpd[1420]: disconnect from cliente1.empresa.test[192.168.10.105] ehlo=2 starttls=1 auth=1 mail=1 rcpt=1 data=1 quit=1 commands=8
+Nov 29 10:15:20 mail dovecot: imap-login: Login: user=<luis>, method=PLAIN, rip=192.168.10.106, lip=192.168.10.30, mpid=1450, TLS, session=<Y1k2A78x4>
+Nov 29 10:15:21 mail dovecot: imap(luis)<1450><Y1k2A78x4>: Disconnected: Logged out in=85 out=1420 deleted=0 expunged=0 trashed=0
