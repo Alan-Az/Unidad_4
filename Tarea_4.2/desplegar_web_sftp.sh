@@ -27,8 +27,11 @@ echo -e "${CYAN}================================================================
 echo "Detectando entorno del host y servicios disponibles..."
 
 # 1. Detectar IP activa de la máquina
-DETECTED_IFACE=$(ip -o -4 route show to default 2>/dev/null | awk '{print $5}' || echo "eth0")
-DETECTED_IP=$(ip -o -4 addr show dev "$DETECTED_IFACE" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1 || echo "127.0.0.1")
+DETECTED_IFACE=$(ip -o -4 route show to default 2>/dev/null | awk '{print $5}')
+if [ -z "$DETECTED_IFACE" ]; then
+    DETECTED_IFACE=$(ip -o link show 2>/dev/null | awk -F': ' '$2 !~ "^lo$" {print $2}' | head -n1 | cut -d'@' -f1 || echo "ens33")
+fi
+DETECTED_IP=$(ip -o -4 addr show dev "$DETECTED_IFACE" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1 || echo "192.168.10.20")
 
 # 2. Detectar usuario del servidor web
 if id -u www-data &>/dev/null; then
@@ -221,7 +224,8 @@ sudo chown "$SFTP_USER" "/srv/ftp/$SFTP_USER/files"
 sudo systemctl restart vsftpd 2>/dev/null || true
 
 # Guardar estado para rollback perfecto
-cat <<EOF > "$STATE_FILE"
+sudo rm -f "$STATE_FILE" 2>/dev/null || true
+sudo tee "$STATE_FILE" >/dev/null <<EOF
 DEPLOY_WEB_DOMAIN="$WEB_DOMAIN"
 DEPLOY_DOC_ROOT="$DOC_ROOT"
 DEPLOY_DB_NAME="$DB_NAME"
@@ -230,6 +234,7 @@ DEPLOY_SFTP_USER="$SFTP_USER"
 DEPLOY_SFTP_GROUP="$SFTP_GROUP"
 DEPLOY_DATE="$(date -Iseconds)"
 EOF
+sudo chmod 666 "$STATE_FILE" 2>/dev/null || true
 
 log_success "¡Servicios Web HTTPS y SFTP desplegados exitosamente!"
 rm -rf "$TEMP_DIR"
