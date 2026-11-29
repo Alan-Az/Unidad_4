@@ -211,3 +211,16 @@ dig @192.168.10.10 -x 192.168.10.20 +short
 dig @192.168.10.10 example.com +short
 # Respuesta esperada: IP pública externa resuelta a través de los forwarders 1.1.1.1 / 8.8.8.8
 ```
+
+---
+
+## 5. Automatización del Despliegue: `desplegar_dhcp_dns.sh`
+
+Para agilizar el aprovisionamiento y garantizar reproducibilidad, se incluye el script interactivo [desplegar_dhcp_dns.sh](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/desplegar_dhcp_dns.sh).
+
+### Funciones Principales del Script:
+1. **Captura Guiada con Valores por Defecto:** Solicita interfaz de red, dominio, IPs y reserva MAC; presionar Enter mantiene los valores corporativos estándar.
+2. **Generación Atómica de Archivos:** Escribe las plantillas de `dhcpd.conf`, `named.conf`, `db.dominio.local` y `db.rev` asegurando el incremento dinámico del serial SOA (`YYYYMMDD01`).
+3. **Modo Dual Seguro:**
+   * **Simulación:** Genera y valida archivos locales sin requerir permisos de superusuario.
+   * **Aplicación en Vivo (`APLICAR`):** Instala paquetes faltantes (`apt-get install -y bind9 isc-dhcp-server`), asigna la interfaz en `/etc/default/isc-dhcp-server`, traslada las configuraciones a `/etc/bind/` y `/etc/dhcp/`, ejecuta las comprobaciones de sintaxis y reinicia los demonios con `systemctl`.

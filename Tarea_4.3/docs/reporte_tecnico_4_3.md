@@ -187,3 +187,15 @@ openssl s_client -connect mail.empresa.test:993 -servername mail.empresa.test
 # 4. Monitoreo en tiempo real para demostración de video
 sudo tail -f /var/log/mail.log
 ```
+
+---
+
+## 7. Automatización del Despliegue: `desplegar_correo.sh`
+
+Para integrar y orquestar Postfix y Dovecot en un solo comando interactivo, se suministra el script [desplegar_correo.sh](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/desplegar_correo.sh).
+
+### Funciones Principales del Script:
+1. **Configuración Guiada de Dominio y Cuentas:** Pregunta FQDN del correo (`mail.empresa.test`), dominio base y credenciales para los usuarios de prueba (`ana` y `luis`).
+2. **Generación Criptográfica:** Emite el certificado X.509 y clave privada RSA exclusiva para el servidor de correo.
+3. **Aprovisionamiento Automático de Cuentas y Maildir:** Crea las cuentas del sistema operativo y ejecuta la creación de las subcarpetas `cur/`, `new/`, `tmp/` con permisos octales `700` (`umask 077`).
+4. **Integración Atómica de Servicios:** Inyecta directivas en `/etc/postfix/main.cf`, habilita `submission` (puerto 587 TLS) en `master.cf`, ajusta Dovecot para autenticación SASL y almacenamiento Maildir, valida con `postfix check` y `doveconf -n`, y realiza una prueba de envío local con verificación de depósito en bandeja.

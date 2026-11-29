@@ -217,3 +217,14 @@ sftp> ls -la
 sftp> cd /etc
 # Salida esperada: Fallo (la raíz / visible es /srv/sftp/usuario1, no existe /etc del host)
 ```
+
+---
+
+## 6. Automatización del Despliegue: `desplegar_web_sftp.sh`
+
+Para automatizar la instalación de dependencias, emisión de certificados y aseguramiento de carpetas, se proporciona [desplegar_web_sftp.sh](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/desplegar_web_sftp.sh).
+
+### Funciones Principales del Script:
+1. **Asistente de Entrada:** Solicita el dominio web, DocumentRoot, credenciales MariaDB y credenciales para el usuario SFTP enjaulado.
+2. **Generación Criptográfica y DB:** Emite certificados X.509 autofirmados con extensión SAN, crea la base de datos MariaDB y asigna usuario con privilegio exclusivo de `SELECT`.
+3. **Despliegue y Aislamiento Chroot:** Configura Apache con módulos `ssl` y `rewrite`, genera la jerarquía de permisos estrictos para OpenSSH SFTP (`root:root 755` sobre la jaula y `usuario:grupo 700` sobre `uploads/`), valida sintaxis con `apachectl configtest` y arranca servicios.

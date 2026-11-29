@@ -22,36 +22,39 @@ Para el despliegue de las prácticas de la Unidad 4, se establece una red corpor
 
 ## Estructura del Repositorio (Organizada para Demostración y Evaluación)
 
-Las carpetas raíz de cada actividad contienen **exclusivamente los archivos esenciales que se muestran y explican en video**. Toda la documentación técnica, guiones de apoyo, logs y memorias se encuentran resguardados en las respectivas carpetas `docs/`:
+Cada actividad cuenta con sus **archivos de configuración declarativos** (exigidos por la rúbrica), su **script interactivo de aprovisionamiento automatizado** (para despliegue/simulación en un solo paso) y su documentación técnica resguardada en `docs/`:
 
 ```text
 Unidad_4/
 ├── README.md                           # Índice general, topología corporativa y mapa de entrega
 ├── Tarea_4.1/                          # Servicios de infraestructura base: DHCP y DNS
-│   ├── dhcpd.conf                      # [Esencial Video] Configuración de subred, rangos y reserva MAC
-│   ├── named.conf                      # [Esencial Video] Servidor BIND9, reenviadores y zonas
-│   ├── db.dominio.local                # [Esencial Video] Zona directa BIND9 (A, CNAME, MX, SPF)
-│   ├── db.rev                          # [Esencial Video] Zona inversa BIND9 (PTR)
+│   ├── desplegar_dhcp_dns.sh           # [Automatización] Script interactivo de despliegue y simulación
+│   ├── dhcpd.conf                      # [Esencial Rúbrica] Configuración de subred, rangos y reserva MAC
+│   ├── named.conf                      # [Esencial Rúbrica] Servidor BIND9, reenviadores y zonas
+│   ├── db.dominio.local                # [Esencial Rúbrica] Zona directa BIND9 (A, CNAME, MX, SPF)
+│   ├── db.rev                          # [Esencial Rúbrica] Zona inversa BIND9 (PTR)
 │   └── docs/                           # Documentación técnica y apoyo
 │       ├── reporte_tecnico_4_1.md      # Memoria técnica exhaustiva línea por línea
 │       ├── guion-video.md              # Guion narrativo para grabación
 │       └── README.md                   # Guía de laboratorio de la actividad
 ├── Tarea_4.2/                          # Stack Web HTTPS, PHP, MySQL y Transferencia FTP/SFTP
-│   ├── empresa.conf                    # [Esencial Video] Virtual Hosts Apache (80 redirect y 443 TLS)
-│   ├── schema.sql                      # [Esencial Video] Esquema de BD relacional de prueba
-│   ├── sshd_config.fragment            # [Esencial Video] Subsistema SFTP con chroot jail
-│   ├── vsftpd.conf                     # [Esencial Video] Servidor FTP con chroot local
-│   ├── public/                         # [Esencial Video] Raíz de documentos web
+│   ├── desplegar_web_sftp.sh           # [Automatización] Script interactivo de despliegue y simulación
+│   ├── empresa.conf                    # [Esencial Rúbrica] Virtual Hosts Apache (80 redirect y 443 TLS)
+│   ├── schema.sql                      # [Esencial Rúbrica] Esquema de BD relacional de prueba
+│   ├── sshd_config.fragment            # [Esencial Rúbrica] Subsistema SFTP con chroot jail
+│   ├── vsftpd.conf                     # [Esencial Rúbrica] Servidor FTP con chroot local
+│   ├── public/                         # [Esencial Rúbrica] Raíz de documentos web
 │   │   └── index.php                   # Aplicación PHP dinámica con PDO y sanitización XSS
 │   └── docs/                           # Documentación técnica y apoyo
 │       ├── reporte_tecnico_4_2.md      # Reporte técnico detallado con análisis criptográfico
 │       ├── guion-video.md              # Guion narrativo para grabación
 │       └── README.md                   # Guía de despliegue de la actividad
 └── Tarea_4.3/                          # Servidor de Correo Electrónico (MTA/MDA)
-    ├── main.cf                         # [Esencial Video] Parámetros de Postfix (MTA), TLS y Maildir
-    ├── master.cf                       # [Esencial Video] Servicios Postfix y submission (587 TLS)
-    ├── dovecot.conf                    # [Esencial Video] Configuración Dovecot (MDA), IMAPS y SASL
-    ├── crear-buzon.sh                  # [Esencial Requisito] Script de aprovisionamiento Maildir (umask 077)
+    ├── desplegar_correo.sh             # [Automatización] Script interactivo de despliegue y prueba
+    ├── main.cf                         # [Esencial Rúbrica] Parámetros de Postfix (MTA), TLS y Maildir
+    ├── master.cf                       # [Esencial Rúbrica] Servicios Postfix y submission (587 TLS)
+    ├── dovecot.conf                    # [Esencial Rúbrica] Configuración Dovecot (MDA), IMAPS y SASL
+    ├── crear-buzon.sh                  # [Esencial Rúbrica] Script de aprovisionamiento Maildir (umask 077)
     └── docs/                           # Documentación técnica y apoyo
         ├── reporte_tecnico_4_3.md      # Documento técnico detallado con flujo SMTP/IMAP
         ├── guion-video.md              # Guion narrativo para grabación
@@ -62,20 +65,8 @@ Unidad_4/
 
 ---
 
-## Enlaces a Entregables y Documentación
+## Modo de Uso de los Scripts de Automatización
 
-1. **Tarea 4.1: DHCP y DNS**
-   * Archivos para video: [dhcpd.conf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/dhcpd.conf), [named.conf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/named.conf), [db.dominio.local](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/db.dominio.local), [db.rev](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/db.rev).
-   * Memoria técnica: [reporte_tecnico_4_1.md](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/docs/reporte_tecnico_4_1.md).
-   * Guion de apoyo: [guion-video.md](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.1/docs/guion-video.md).
-
-2. **Tarea 4.2: Web HTTPS y FTP/SFTP**
-   * Archivos para video: [empresa.conf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/empresa.conf), [public/index.php](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/public/index.php), [schema.sql](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/schema.sql), [vsftpd.conf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/vsftpd.conf), [sshd_config.fragment](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/sshd_config.fragment).
-   * Reporte técnico: [reporte_tecnico_4_2.md](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/docs/reporte_tecnico_4_2.md).
-   * Guion de apoyo: [guion-video.md](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.2/docs/guion-video.md).
-
-3. **Tarea 4.3: Correo SMTP e IMAP**
-   * Archivos para video: [main.cf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/main.cf), [master.cf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/master.cf), [dovecot.conf](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/dovecot.conf), [crear-buzon.sh](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/crear-buzon.sh).
-   * Documento técnico: [reporte_tecnico_4_3.md](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/docs/reporte_tecnico_4_3.md).
-   * Registro de evidencia: [mail.log](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/docs/logs/mail.log).
-   * Guion de apoyo: [guion-video.md](file:///C:/Dev/Rriojas/Unidad_4/Tarea_4.3/docs/guion-video.md).
+Cada script puede ejecutarse en dos modalidades:
+1. **Modo Simulación (Seguro):** Presionar `[Enter]` en la confirmación. El script solicita los datos, genera los archivos en la carpeta de la tarea y valida la lógica sin requerir `sudo` ni alterar el sistema operativo.
+2. **Modo Despliegue Real:** Escribir `APLICAR`. El script instala automáticamente los paquetes requeridos vía `apt-get`, compila certificados SSL/TLS con Subject Alternative Name (SAN), traslada los archivos a `/etc/`, valida la sintaxis (`named-checkconf`, `dhcpd -t`, `apachectl configtest`, `postfix check`) y arranca los servicios de red con `systemctl`.
