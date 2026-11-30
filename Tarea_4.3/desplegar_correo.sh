@@ -26,10 +26,13 @@ echo -e "${CYAN}   DESPLIEGUE DINÁMICO Y PORTABLE: CORREO (SMTP / IMAP / TLS) $
 echo -e "${CYAN}================================================================${NC}"
 echo "Detectando configuración del host..."
 
-DETECTED_IFACE=$(ip -o -4 route show to default 2>/dev/null | awk '{print $5}' || echo "eth0")
-DETECTED_IP=$(ip -o -4 addr show dev "$DETECTED_IFACE" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1 || echo "127.0.0.1")
+DETECTED_IFACE=$(ip -o -4 route show to default 2>/dev/null | awk '{print $5}')
+if [ -z "$DETECTED_IFACE" ]; then
+    DETECTED_IFACE=$(ip -o link show 2>/dev/null | awk -F': ' '$2 !~ "^lo$" {print $2}' | head -n1 | cut -d'@' -f1 || echo "ens33")
+fi
+DETECTED_IP=$(ip -o -4 addr show dev "$DETECTED_IFACE" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1 || echo "192.168.10.30")
 
-echo -e "IP principal detectada:        ${GREEN}$DETECTED_IP${NC}"
+echo -e "IP principal detectada:        ${GREEN}$DETECTED_IP${NC} (Interfaz: $DETECTED_IFACE)"
 echo ""
 
 read -r -p "1. FQDN del servidor de correo [mail.empresa.test]: " MAIL_HOST
@@ -194,13 +197,15 @@ sudo systemctl restart dovecot
 log_success "Servicios Postfix y Dovecot activos y en ejecución."
 
 # Guardar estado para rollback perfecto
-cat <<EOF > "$STATE_FILE"
+sudo rm -f "$STATE_FILE" 2>/dev/null || true
+sudo tee "$STATE_FILE" >/dev/null <<EOF
 DEPLOY_MAIL_HOST="$MAIL_HOST"
 DEPLOY_MAIL_DOMAIN="$MAIL_DOMAIN"
 DEPLOY_USER1="$USER1"
 DEPLOY_USER2="$USER2"
 DEPLOY_DATE="$(date -Iseconds)"
 EOF
+sudo chmod 666 "$STATE_FILE" 2>/dev/null || true
 
 # 6. Prueba de envío de correo local
 log_info "Ejecutando prueba de envío de $USER1 a $USER2..."
