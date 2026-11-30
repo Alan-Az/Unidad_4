@@ -186,37 +186,106 @@ sudo chmod 700 /srv/sftp/usuario1/uploads
 
 ## 5. Pruebas y Validación en Laboratorio
 
-### 5.1. Validación de Sintaxis
+### 5.1. Validación de Sintaxis Oficial
+Antes de la puesta en marcha de los servicios, se auditan las configuraciones:
 ```bash
-sudo apachectl configtest   # Salida esperada: Syntax OK
-sudo sshd -t                # Salida esperada: Sin errores
-php -l public/index.php     # Salida esperada: No syntax errors detected
+sudo apachectl configtest   # Salida observada: Syntax OK
+sudo sshd -t                # Salida observada: Sin errores
+php -l public/index.php     # Salida observada: No syntax errors detected
 ```
 
-### 5.2. Validación de Conectividad HTTP / HTTPS
-```bash
-# Probar redirección HTTP -> HTTPS
-curl -I http://www.empresa.test
-# Respuesta esperada: HTTP/1.1 301 Moved Permanently -> Location: https://www.empresa.test/
+---
 
-# Probar conexión segura HTTPS y contenido dinámico
-curl -k https://www.empresa.test
-# Respuesta esperada: Código HTML 200 con el anuncio extraído de MariaDB
+### 5.2. Evidencia 1: Certificado SSL/TLS y Gestión de Advertencia de Confianza
+
+Al acceder mediante el protocolo seguro `https://www.empresa.test`, el navegador web presenta la pantalla de advertencia de seguridad debido a que el certificado fue emitido por una Autoridad de Certificación local (autofirmado) para el entorno corporativo aislado:
+
+![Advertencia de Certificado Autofirmado](certificado_advertencia.png)
+
+#### Análisis Técnico de la Evidencia:
+* **Código de error:** `MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT`.
+* **Fundamentación:** El navegador detecta que el certificado no proviene de una CA comercial pública de confianza raíz preinstalada. En redes corporativas e intranets privadas, el personal de TI utiliza certificados internos. Al presionar **Avanzado ➔ Continuar a www.empresa.test**, se valida y cifra la sesión TLS de forma segura.
+* **Cámara web:** Estudiante visible en la esquina inferior derecha conforme a los requerimientos institucionales.
+
+---
+
+### 5.3. Evidencia 2: Inspección Criptográfica del Certificado Digital
+
+Se ingresa al visor de certificados de Firefox (`about:certificate`) para auditar los parámetros criptográficos del certificado desplegado en Apache:
+
+![Detalles Criptográficos del Certificado TLS](certificado_detalles.png)
+
+#### Análisis Técnico de la Evidencia:
+* **Subject Alternative Name (SAN):** Válido para los nombres FQDN `www.empresa.test`, `web.empresa.test` y direcciones IP locales `127.0.0.1`.
+* **Algoritmo de Clave Pública:** Cifrado asimétrico **RSA de 2048 bits** con exponente público estándar `65537`.
+* **Algoritmo de Firma:** **SHA-256 with RSA Encryption**, garantizando resistencia contra colisiones criptográficas.
+* **Versión del Estándar:** X.509 Versión 3, permitiendo extensiones modernas de seguridad y aislamiento de dominios.
+
+---
+
+### 5.4. Evidencia 3: Sitio Web Seguro HTTPS y Renderizado Dinámico Inicial
+
+Una vez aceptada la excepción de seguridad local, el servidor web Apache despacha la aplicación PHP conectada a la base de datos MariaDB:
+
+![Sitio Web Corporativo HTTPS](sitio_web.png)
+
+#### Análisis Técnico de la Evidencia:
+* **Protocolo y URL:** Conexión establecida sobre `https://www.empresa.test` (puerto 443).
+* **Renderizado:** La página muestra el título institucional *Servicios de la empresa* y lista los registros iniciales recuperados dinámicamente desde la tabla `anuncios` mediante la interfaz PDO de PHP:
+  * *Servicios de red disponibles y seguros con HTTPS*
+
+---
+
+### 5.5. Evidencia 4: Demostración de Persistencia y Actualización Dinámica en MariaDB
+
+Para comprobar que el backend no utiliza texto estático en código HTML, se inserta un nuevo registro directamente en la base de datos desde la línea de comandos de Linux:
+
+```bash
+sudo mariadb -e 'INSERT INTO empresa.anuncios (mensaje) VALUES ("Comunicado: Auditoría de seguridad aprobada");'
 ```
 
-### 5.3. Validación de SFTP y Aislamiento Chroot
-```bash
-# Subir archivo al directorio autorizado
-sftp usuario1@192.168.10.20
-sftp> cd uploads
-sftp> put prueba.txt
-sftp> ls -la
-# Salida esperada: Carga exitosa en /uploads
+Al refrescar el navegador web con `F5`, la página refleja el cambio inmediatamente:
 
-# Intentar escapar de la jaula chroot
+![Actualización Dinámica desde MariaDB](pagina_actualizada.png)
+
+#### Análisis Técnico de la Evidencia:
+* **Desacople Arquitectónico:** La aplicación PHP ejecuta la consulta `SELECT mensaje FROM anuncios ORDER BY id` en cada petición HTTP, recuperando de forma inmediata el nuevo registro *"Comunicado: Auditoría de seguridad aprobada"*.
+* **Protección contra Inyección:** La salida se procesa con `htmlspecialchars()`, neutralizando cualquier intento de inyección de código JavaScript o HTML en el navegador del cliente.
+
+---
+
+### 5.6. Evidencia 5: Transferencia Segura de Archivos por SFTP
+
+Se inicia sesión en el subsistema SFTP utilizando la cuenta dedicada `usuario1`:
+
+```bash
+sftp usuario1@127.0.0.1
+```
+
+![Transferencia Segura por SFTP](transferencia_sftp.png)
+
+#### Análisis Técnico de la Evidencia:
+* **Autenticación SSH:** Negociación de clave de host mediante huella criptográfica ED25519 e ingreso de contraseña del usuario enjaulado.
+* **Directorio de Trabajo (`pwd`):** El cliente inicia sesión directamente en el subdirectorio permitido `/uploads`.
+* **Carga de Archivo (`put`):** Se genera el archivo local `prueba.txt` y se transfiere al servidor con `put prueba.txt`. La consola confirma la carga al **100%** (14 bytes a 30.2 KB/s).
+* **Verificación (`ls`):** El comando `ls` confirma la existencia y persistencia de `prueba.txt` dentro de la carpeta segura del servidor.
+
+---
+
+### 5.7. Evidencia 6: Verificación de Aislamiento por Jaula (*Chroot Jail*)
+
+Se comprueba la inviolabilidad del confinamiento del usuario intentando acceder a directorios críticos del sistema operativo del servidor:
+
+```bash
 sftp> cd /etc
-# Salida esperada: Fallo (la raíz / visible es /srv/sftp/usuario1, no existe /etc del host)
 ```
+
+![Aislamiento Estricto por Jaula Chroot](aislamiento_sftp.png)
+
+#### Análisis Técnico de la Evidencia:
+* **Respuesta del Servidor:** `stat remote: No such file or directory`.
+* **Fundamentación de Seguridad:** Debido a la directiva `ChrootDirectory /srv/sftp/%u` en `sshd_config`, el sistema operativo transforma el directorio personal del usuario en su raíz absoluta (`/`). Para `usuario1`, los directorios del host como `/etc`, `/bin`, `/home` o `/var` simplemente no existen en su árbol visible.
+* **Resultado:** Se garantiza que los usuarios no puedan leer archivos de configuración, claves del sistema ni espiar las carpetas de otros empleados de la empresa.
 
 ---
 
